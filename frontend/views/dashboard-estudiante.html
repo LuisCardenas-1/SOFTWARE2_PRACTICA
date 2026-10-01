@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPAMS - Dashboard Estudiante</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body class="app-page">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <span class="sidebar-logo">SPAMS</span>
+        </div>
+        <div class="sidebar-section">
+            <span class="sidebar-section-title">MENÚ</span>
+            <nav class="sidebar-nav">
+                <a href="dashboard-estudiante.html" class="sidebar-link active">Dashboard</a>
+                <a href="#" class="sidebar-link">Proyectos</a>
+                <a href="perfil-competencias.html" class="sidebar-link">Mi Perfil</a>
+                <a href="#" class="sidebar-link">Historial</a>
+            </nav>
+        </div>
+        <div class="sidebar-section">
+            <span class="sidebar-section-title">MÁS</span>
+            <nav class="sidebar-nav">
+                <a href="#" class="sidebar-link">Notificaciones</a>
+            </nav>
+        </div>
+    </aside>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div class="topbar-left"></div>
+            <nav class="topbar-nav">
+                <a href="dashboard-estudiante.html" class="topbar-link">Inicio</a>
+                <a href="#" class="topbar-link">Proyectos</a>
+                <a href="perfil-competencias.html" class="topbar-link active">Mi Perfil</a>
+                <a href="#" class="topbar-link">Historial</a>
+            </nav>
+            <div class="topbar-right">
+                <div class="user-avatar">CA</div>
+                <span class="user-name">Camilo A.</span>
+                <a href="/views/login.html" class="btn btn-outline btn-sm topbar-login-btn">← Volver al Login</a>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <h1 class="page-title">¡Bienvenido, Camilo!</h1>
+            <p class="page-subtitle">Resumen de tu actividad en SPAMS</p>
+
+            <div class="kpi-grid">
+                <div class="kpi-card kpi-blue">
+                    <span class="kpi-label">PERFIL COMPLETO</span>
+                    <span class="kpi-value">87%</span>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 87%"></div>
+                    </div>
+                </div>
+                <div class="kpi-card kpi-yellow">
+                    <span class="kpi-label">COMPETENCIAS</span>
+                    <span class="kpi-value">6</span>
+                    <span class="kpi-subtext">registradas</span>
+                </div>
+                <div class="kpi-card kpi-green">
+                    <span class="kpi-label">MATCHES ACTIVOS</span>
+                    <span class="kpi-value">3</span>
+                    <span class="kpi-subtext">proyectos compatibles</span>
+                </div>
+            </div>
+
+            <section class="content-section">
+                <h2 class="section-title">Acciones rápidas</h2>
+                <div class="quick-actions">
+                    <button class="btn btn-outline">
+                        <span class="btn-icon">🔍</span> Ver proyectos
+                    </button>
+                    <button class="btn btn-outline">
+                        <span class="btn-icon">👤</span> Mi perfil
+                    </button>
+                    <button class="btn btn-outline">
+                        <span class="btn-icon">🔔</span> Notificaciones
+                    </button>
+                </div>
+            </section>
+
+            <section class="content-section">
+                <div class="section-header">
+                    <h2 class="section-title">Proyectos Recomendados</h2>
+                    <button class="btn btn-primary btn-sm">VER MÁS →</button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>PROYECTO</th>
+                                <th>MATCH</th>
+                                <th>ESTADO</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>IA aplicada a redes</td>
+                                <td class="match-percentage match-green">94%</td>
+                                <td><span class="badge badge-green">Abierto</span></td>
+                            </tr>
+                            <tr>
+                                <td>Seguridad informática</td>
+                                <td class="match-percentage match-yellow">88%</td>
+                                <td><span class="badge badge-yellow">Revisión</span></td>
+                            </tr>
+                            <tr>
+                                <td>Desarrollo web UPTC</td>
+                                <td class="match-percentage match-yellow">79%</td>
+                                <td><span class="badge badge-yellow">Pendiente</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="../controllers/app.js"></script>
+</body>
+</html>
