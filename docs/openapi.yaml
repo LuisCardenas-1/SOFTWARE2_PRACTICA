@@ -1,0 +1,506 @@
+openapi: 3.0.3
+info:
+  title: SPAMS API
+  version: 1.0.0
+  description: >
+    API del Sistema de Emparejamiento Automático para Semilleros (SPAMS).
+    Autenticación con JWT (`Authorization: Bearer <token>`). Errores uniformes:
+    `{ "error": { "code", "message", "details" } }`.
+servers:
+  - url: /api
+tags:
+  - name: Salud
+  - name: Autenticación
+  - name: Perfil
+  - name: Catálogo
+  - name: Proyectos
+  - name: Matching
+  - name: Postulaciones
+  - name: Notificaciones
+  - name: Reportes
+  - name: Auditoría
+  - name: Administración
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: VALIDACION }
+            message: { type: string, example: Datos inválidos }
+            details:
+              type: array
+              items: { type: object }
+    Usuario:
+      type: object
+      properties:
+        id: { type: integer }
+        nombre: { type: string }
+        email: { type: string, format: email }
+        rol: { type: string, enum: [ESTUDIANTE, DOCENTE, COORDINADOR, ADMINISTRADOR] }
+        programa: { type: string, nullable: true }
+        semestre: { type: integer, nullable: true }
+        estado: { type: string, enum: [ACTIVO, INACTIVO] }
+    Proyecto:
+      type: object
+      properties:
+        id_proyecto: { type: integer }
+        titulo: { type: string }
+        descripcion: { type: string }
+        area: { type: string }
+        cupos: { type: integer }
+        estado: { type: string, enum: [BORRADOR, ABIERTO, EN_REVISION, CERRADO, FINALIZADO] }
+        requisitos:
+          type: array
+          items:
+            type: object
+            properties:
+              idCompetencia: { type: integer }
+              nombre: { type: string }
+              peso: { type: string, enum: [OBLIGATORIO, DESEABLE, OPCIONAL] }
+    Registro:
+      type: object
+      required: [nombre, email, contrasena, rol, consentimiento]
+      properties:
+        nombre: { type: string }
+        email: { type: string, example: estudiante@uptc.edu.co }
+        contrasena: { type: string, minLength: 8 }
+        rol: { type: string, enum: [ESTUDIANTE, DOCENTE] }
+        codigoEstudiantil: { type: string }
+        programa: { type: string }
+        semestre: { type: integer }
+        consentimiento: { type: boolean, example: true }
+    Login:
+      type: object
+      required: [identificador, contrasena]
+      properties:
+        identificador: { type: string, description: Correo o código estudiantil }
+        contrasena: { type: string }
+        recordarme: { type: boolean }
+paths:
+  /health:
+    get:
+      tags: [Salud]
+      summary: Estado de la API y las tres bases de datos
+      security: []
+      responses:
+        '200':
+          description: Servicios disponibles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  services:
+                    type: object
+                    properties:
+                      postgres: { type: string, example: up }
+                      redis: { type: string, example: up }
+                      mongo: { type: string, example: up }
+  /metrics:
+    get:
+      tags: [Salud]
+      summary: Métricas Prometheus
+      security: []
+      responses:
+        '200': { description: Métricas en formato texto }
+  /auth/register:
+    post:
+      tags: [Autenticación]
+      summary: Registro de estudiante o docente (solo @uptc.edu.co)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Registro' }
+      responses:
+        '201': { description: Usuario creado }
+        '400': { description: Datos inválidos, dominio o consentimiento }
+        '409': { description: Correo duplicado }
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Inicio de sesión
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Login' }
+      responses:
+        '200':
+          description: Token y usuario
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  usuario: { $ref: '#/components/schemas/Usuario' }
+        '401': { description: Credenciales inválidas }
+  /auth/logout:
+    post:
+      tags: [Autenticación]
+      summary: Revoca la sesión actual
+      responses:
+        '200': { description: Sesión cerrada }
+  /auth/me:
+    get:
+      tags: [Autenticación]
+      summary: Usuario autenticado
+      responses:
+        '200': { description: Datos del usuario }
+  /auth/forgot-password:
+    post:
+      tags: [Autenticación]
+      summary: Envía enlace de recuperación (respuesta idéntica exista o no)
+      security: []
+      responses:
+        '200': { description: Mensaje genérico }
+  /auth/reset-password:
+    post:
+      tags: [Autenticación]
+      summary: Cambia la contraseña con token de un solo uso
+      security: []
+      responses:
+        '200': { description: Contraseña actualizada }
+        '400': { description: Token inválido o expirado }
+  /me/profile:
+    get:
+      tags: [Perfil]
+      summary: Perfil del estudiante (datos, competencias e intereses)
+      responses:
+        '200': { description: Perfil }
+    put:
+      tags: [Perfil]
+      summary: Guardado atómico de perfil, competencias e intereses
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string }
+                programa: { type: string }
+                semestre: { type: integer }
+                competencias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      idCompetencia: { type: integer }
+                      nivel: { type: integer, enum: [40, 65, 85, 100] }
+                intereses:
+                  type: array
+                  items: { type: integer }
+      responses:
+        '200': { description: Perfil actualizado }
+        '400': { description: Nivel o competencia inválida }
+  /me/summary:
+    get:
+      tags: [Perfil]
+      summary: Resumen del dashboard del estudiante
+      responses:
+        '200':
+          description: Porcentaje de perfil, competencias, matches y recomendados
+  /catalog/competencias:
+    get:
+      tags: [Catálogo]
+      summary: Competencias activas
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+      responses:
+        '200': { description: Lista de competencias }
+  /catalog/intereses:
+    get:
+      tags: [Catálogo]
+      summary: Intereses
+      responses:
+        '200': { description: Lista de intereses }
+  /projects:
+    get:
+      tags: [Proyectos]
+      summary: Proyectos abiertos con filtros
+      parameters:
+        - in: query
+          name: area
+          schema: { type: string }
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 20 }
+      responses:
+        '200': { description: Proyectos paginados }
+    post:
+      tags: [Proyectos]
+      summary: Crea un proyecto con requisitos (DOCENTE)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [titulo, descripcion, area, cupos, requisitos]
+              properties:
+                titulo: { type: string }
+                descripcion: { type: string }
+                area: { type: string }
+                duracionSemanas: { type: integer }
+                cupos: { type: integer }
+                estado: { type: string, enum: [BORRADOR, ABIERTO, EN_REVISION, CERRADO, FINALIZADO] }
+                requisitos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      idCompetencia: { type: integer }
+                      peso: { type: string, enum: [OBLIGATORIO, DESEABLE, OPCIONAL] }
+      responses:
+        '201': { description: Proyecto creado }
+  /projects/mine:
+    get:
+      tags: [Proyectos]
+      summary: Proyectos del docente con conteo de candidatos (DOCENTE)
+      responses:
+        '200': { description: Proyectos propios }
+  /projects/{id}:
+    get:
+      tags: [Proyectos]
+      summary: Detalle de proyecto con requisitos
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Proyecto }
+        '404': { description: No encontrado }
+    put:
+      tags: [Proyectos]
+      summary: Edita proyecto y requisitos (DOCENTE dueño)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Proyecto actualizado }
+        '403': { description: No es el dueño }
+  /matches/student/{id}:
+    get:
+      tags: [Matching]
+      summary: Proyectos compatibles del estudiante ordenados por porcentaje
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Ranking de proyectos }
+  /matches/project/{id}:
+    get:
+      tags: [Matching]
+      summary: Candidatos del proyecto ordenados por porcentaje (DOCENTE dueño o ADMIN)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Ranking de candidatos }
+  /applications:
+    post:
+      tags: [Postulaciones]
+      summary: Postularse a un proyecto (ESTUDIANTE)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                idProyecto: { type: integer }
+      responses:
+        '201': { description: Postulación creada }
+        '409': { description: Duplicada, cerrada o sin cupos }
+  /applications/mine:
+    get:
+      tags: [Postulaciones]
+      summary: Historial de postulaciones del estudiante
+      responses:
+        '200': { description: Postulaciones }
+  /applications/project/{id}:
+    get:
+      tags: [Postulaciones]
+      summary: Postulaciones de un proyecto (DOCENTE dueño)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Postulaciones }
+  /applications/{id}:
+    put:
+      tags: [Postulaciones]
+      summary: Cambia estado a ACEPTADA, RECHAZADA o EN_REVISION (DOCENTE dueño)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                estado: { type: string, enum: [ACEPTADA, RECHAZADA, EN_REVISION] }
+      responses:
+        '200': { description: Estado actualizado }
+        '409': { description: Sin cupos }
+  /notifications:
+    get:
+      tags: [Notificaciones]
+      summary: Notificaciones propias
+      parameters:
+        - in: query
+          name: unread
+          schema: { type: string, enum: ['true', 'false'] }
+      responses:
+        '200': { description: Notificaciones y contador }
+  /notifications/{id}/read:
+    put:
+      tags: [Notificaciones]
+      summary: Marcar notificación como leída
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Notificación actualizada }
+  /reports/metrics:
+    get:
+      tags: [Reportes]
+      summary: Métricas del dashboard administrativo (ADMIN, COORDINADOR)
+      responses:
+        '200': { description: Métricas }
+  /reports/matchings:
+    get:
+      tags: [Reportes]
+      summary: Matchings por día
+      parameters:
+        - in: query
+          name: days
+          schema: { type: integer, default: 7 }
+      responses:
+        '200': { description: Serie por día }
+  /reports/recent:
+    get:
+      tags: [Reportes]
+      summary: Últimos matchings realizados
+      responses:
+        '200': { description: Lista de matchings }
+  /audit/live:
+    get:
+      tags: [Auditoría]
+      summary: Últimos 20 eventos de MongoDB (ADMIN, COORDINADOR)
+      responses:
+        '200': { description: Eventos de auditoría }
+  /admin/users:
+    get:
+      tags: [Administración]
+      summary: Listado de usuarios (ADMIN)
+      responses:
+        '200': { description: Usuarios paginados }
+    post:
+      tags: [Administración]
+      summary: Crea usuario (ADMIN)
+      responses:
+        '201': { description: Usuario creado }
+  /admin/users/{id}:
+    put:
+      tags: [Administración]
+      summary: Edita usuario o cambia rol (ADMIN)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Usuario actualizado }
+        '400': { description: No se puede quitar el rol al último administrador }
+    delete:
+      tags: [Administración]
+      summary: Desactiva usuario (ADMIN)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Usuario desactivado }
+  /admin/users/{id}/reset-password:
+    post:
+      tags: [Administración]
+      summary: Restablece contraseña de un usuario (ADMIN)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Contraseña restablecida }
+  /admin/catalog:
+    get:
+      tags: [Administración]
+      summary: Catálogo completo de competencias (ADMIN, COORDINADOR)
+      responses:
+        '200': { description: Competencias }
+    post:
+      tags: [Administración]
+      summary: Crea competencia (ADMIN, COORDINADOR)
+      responses:
+        '201': { description: Competencia creada }
+  /admin/catalog/{id}:
+    put:
+      tags: [Administración]
+      summary: Edita competencia (ADMIN, COORDINADOR)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Competencia actualizada }
+    delete:
+      tags: [Administración]
+      summary: Desactiva competencia (ADMIN, COORDINADOR)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Competencia desactivada }

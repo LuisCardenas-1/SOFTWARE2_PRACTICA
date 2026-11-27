@@ -1,0 +1,119 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: spams-postgres
+    environment:
+      POSTGRES_USER: spams
+      POSTGRES_PASSWORD: spams
+      POSTGRES_DB: spams
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spams -d spams"]
+      interval: 5s
+      timeout: 5s
+      retries: 11
+
+  redis:
+    image: redis:7-alpine
+    container_name: spams-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 11
+
+  mongo:
+    image: mongo:6
+    container_name: spams-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 11
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: spams-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: spams-api
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://spams:spams@postgres:5432/spams
+      REDIS_URL: redis://redis:6379
+      MONGO_URL: mongodb://mongo:27017/spams
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      CORS_ORIGIN: http://localhost:8080,http://localhost:5173
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: spams-web
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: spams-prometheus
+    profiles: ["monitoring"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - api
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: spams-grafana
+    profiles: ["monitoring"]
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafanadata:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+
+volumes:
+  pgdata:
+  redisdata:
+  mongodata:
+  grafanadata:
