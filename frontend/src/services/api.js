@@ -1,4 +1,5 @@
-const BASE = import.meta.env.VITE_API_URL || '/api';
+const configuredBase = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') || '';
+const BASE = configuredBase.endsWith('/api') ? configuredBase : `${configuredBase}/api`;
 
 let token = null;
 
@@ -22,7 +23,10 @@ async function handle(res) {
   try {
     data = texto ? JSON.parse(texto) : null;
   } catch {
-    data = null;
+    const error = new Error('La API no devolvió JSON. Verifica la conexión con el servidor.');
+    error.code = 'RESPUESTA_API_INVALIDA';
+    error.status = res.status;
+    throw error;
   }
   if (!res.ok) {
     const error = new Error(data?.error?.message || 'Ocurrió un error inesperado');
