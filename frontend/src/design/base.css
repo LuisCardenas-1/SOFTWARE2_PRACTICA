@@ -169,18 +169,20 @@ p {
   font-size: 0.88rem;
   margin-top: 1rem;
 }
-.demo-box {
+.auth-register {
   margin-top: 1.4rem;
-  background: #f8faff;
-  border: 1px dashed var(--border);
+  background: var(--bg);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 0.8rem 1rem;
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: 0.88rem;
 }
-.demo-box code {
-  font-family: var(--font-mono);
-  color: var(--navy);
+.auth-register p {
+  margin: 0.25rem 0 0.5rem;
+}
+.auth-register a {
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 /* ── Shell ────────────────────────────────────────────────────────────── */

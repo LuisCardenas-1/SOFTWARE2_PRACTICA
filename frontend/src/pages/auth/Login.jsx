@@ -76,15 +76,10 @@ export default function Login() {
           {loading ? 'Ingresando…' : 'INGRESAR'}
         </Button>
       </form>
-      <div className="auth-links">
-        <span className="muted">¿No tienes cuenta?</span>
-        <Link to="/registro">Registrarse</Link>
-      </div>
-      <div className="demo-box">
-        <strong>Cuentas demo</strong> (contraseña <code>Spams2026*</code>):
-        <br />
-        Estudiante <code>camilo@uptc.edu.co</code> · Docente <code>perez@uptc.edu.co</code> ·
-        Admin <code>admin@uptc.edu.co</code>
+      <div className="auth-register">
+        <strong>¿Aún no tienes cuenta?</strong>
+        <p className="muted">Regístrate con tu correo institucional de la UPTC.</p>
+        <Link to="/registro">Crear una cuenta</Link>
       </div>
     </AuthShell>
   );
